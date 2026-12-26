@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Great+Vibes&family=Pinyon+Script&display=swap" />
+  <title>Magic Exit</title>
+  <style>
+    :root{color-scheme:dark;--violet:#b8a5ff;--cyan:#79f2e6;--muted:#9299ad}
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#f7f7fb}
+    #stage{position:fixed;inset:0;background:#000;display:grid;place-items:center}
+    canvas{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+    #setup{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 12%,#231b42 0,transparent 46%),rgba(8,10,16,.95);backdrop-filter:blur(12px);overflow:auto}
+    #setup.hidden{display:none}
+    .card{width:min(940px,96vw);margin:auto}
+    .brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}
+    .mark{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#c7b7ff,#7461ed);display:grid;place-items:center;font-size:20px;box-shadow:0 8px 32px #8167f044}
+    .name{font-size:19px;font-weight:800;letter-spacing:.04em}
+    .en{font-size:10px;color:#9299ad;letter-spacing:.2em;margin-top:2px}
+    h1{text-align:center;font-size:23px;margin:0 0 6px}
+    .sub{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 16px}
+    .effects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .effect{min-width:0;border:1px solid #282f42;background:#121722;color:#e8e9f2;border-radius:15px;padding:13px 8px;cursor:pointer;text-align:center;transition:.16s}
+    .effect:hover{transform:translateY(-2px);border-color:#746899;background:#171d2b}
+    .effect.active{border-color:#a58cff;background:linear-gradient(180deg,#292140,#191629);box-shadow:0 0 0 1px #a58cff33,0 12px 26px #0007}
+    .eicon{display:block;font-size:24px;margin-bottom:5px}
+    .effect b{display:block;font-size:12.5px;margin-bottom:3px;letter-spacing:.02em}
+    .effect small{display:block;color:#9299ad;font-size:10px;line-height:1.35}
+    .tag{display:inline-block;font-size:9px;padding:1px 6px;border-radius:99px;margin-bottom:5px;background:#ffffff10;color:#b8c0d4}
+    .effect.active .tag{background:#a58cff28;color:#d6cbff}
+    .gbadge{display:inline-block;margin-top:6px;font-size:10px;padding:2px 7px;border-radius:99px;background:#ffffff0d;color:#cfd6e8;border:1px solid #ffffff14}
+    .effect.active .gbadge{background:#79f2e61c;color:#9bf8ee;border-color:#79f2e644}
+    .status-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;margin-top:14px;font-size:12px;color:#aeb6c9}
+    .bg-bar{display:flex;align-items:center;gap:8px}
+    .bg-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;display:inline-block}
+    .bg-dot.ok{background:#4ade80;box-shadow:0 0 8px #4ade8088}
+    .gesture-toggle{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;border:1px solid #30384a;background:#161c28;color:#cfd6e8;font-size:11.5px;cursor:pointer;transition:.15s}
+    .gesture-toggle.on{border-color:#79f2e666;background:#79f2e618;color:#9bf8ee}
+    .actions{display:flex;justify-content:center;gap:12px;margin-top:16px}
+    .primary,.secondary{border:0;border-radius:12px;padding:11px 24px;font-weight:750;font-size:13.5px;cursor:pointer;transition:.15s}
+    .primary{color:#12101e;background:linear-gradient(120deg,#cbbdff,#83e8dc);min-width:190px;box-shadow:0 6px 24px #83e8dc25}
+    .primary:hover{filter:brightness(1.06)}
+    .secondary{color:#c4c9d7;background:#191f2c;border:1px solid #30384a}
+    .secondary:hover{background:#212838}
+    .primary:disabled{opacity:.5;cursor:wait}
+    .help{text-align:center;color:#747d91;font-size:11px;line-height:1.8;margin:14px 0 0}
+    kbd{border:1px solid #3a4050;border-bottom-width:2px;padding:1px 6px;border-radius:4px;color:#c3c9d7;background:#141822;font-family:ui-monospace,monospace}
+    #startStatus{text-align:center;min-height:20px;color:#b9a8ff;font-size:12px;margin-top:6px}
+    @media(max-width:760px){.effects{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="canvas" width="960" height="540"></canvas></div>
+  <section id="setup">
+    <div class="card">
+      <div class="brand"><div class="mark">🦋</div><div><div class="name">魔法离场</div><div class="en">MAGIC EXIT · FINAL EDITION</div></div></div>
+      <h1>下一次再见，可以很精彩</h1>
+      <p class="sub">搭载 <b>WebGL 着色器</b>、<b>空房间实景底图</b> 与 <b>AI 眼球/手势追踪</b>。<br>先按 <kbd>C</kbd> 拍空房间底图；比出专属手势（保持 0.35 秒）触发离场，<b>✌️✌️ 双剪刀手</b>反向变回真人。</p>
+      <div class="effects">
+        <button class="effect active" data-effect="crows"><span class="tag">1 · WebGL</span><span class="eicon">🐦‍⬛</span><b>写轮眼·鸦群幻术</b><small>锐利红光拉丝<br>纯黑实心鸦群炸散</small><span class="gbadge">🔫 比八触发</span></button>
+        <button class="effect" data-effect="matrix"><span class="tag">2 · 极客</span><span class="eicon">🟩</span><b>母体终端断联</b><small>瞬间绿码瀑布崩塌<br>收尾留空房间</small><span class="gbadge">🔫 比八触发</span></button>
+        <button class="effect" data-effect="disney"><span class="tag">3 · 迪士尼</span><span class="eicon">🏰</span><b>城堡烟花 2027</b><small>梦幻城堡剪影<br>定格新年花体海报</small><span class="gbadge">🙌 双手张开</span></button>
+        <button class="effect" data-effect="tv"><span class="tag">4 · 复古</span><span class="eicon">📺</span><b>老式电视雪花屏</b><small>彩条雪花无信号<br>关机缩点留空房</small><span class="gbadge">🔫 比八触发</span></button>
+        <button class="effect" data-effect="anime"><span class="tag">5 · 经典</span><span class="eicon">⚡</span><b>动漫瞬身冲刺</b><small>残影与速度线<br>闪光冲出空房间</small><span class="gbadge">✊ 单手握拳</span></button>
+        <button class="effect" data-effect="portal"><span class="tag">6 · 科幻</span><span class="eicon">🌀</span><b>瑞克绿色传送门</b><small>酸绿漩涡撕开空间<br>吸入后闭合留空房</small><span class="gbadge">🤘 摇滚手势</span></button>
+        <button class="effect" data-effect="pop_bye"><span class="tag">7 · 波普</span><span class="eicon">💥</span><b>波普漫画·BYE!</b><small>定格波普海报<br>POOF! SEE YA!</small><span class="gbadge">👋 单手拜拜</span></button>
+        <button class="effect" data-effect="pop_hire"><span class="tag">8 · 求职版</span><span class="eicon">💼</span><b>求职波普·HIRE ME!</b><small>面试收尾定格王炸<br>100% MATCH 徽章</small><span class="gbadge">🙏 双手合十</span></button>
+      </div>
+      <div class="status-row">
+        <div class="bg-bar">
+          <span class="bg-dot" id="bgDot"></span>
+          <span id="bgText">尚未采集空房间底图（开启摄像头后按 C 键采集）</span>
+        </div>
+        <button class="gesture-toggle on" id="gestureToggle" type="button">✋ 手势触发：已开启（仅认当前特效）</button>
+      </div>
+      <div class="actions">
+        <button class="primary" id="start">开启摄像头</button>
+        <button class="secondary" id="demo">演示画面预览</button>
+      </div>
+      <p class="help">
+        <kbd>1</kbd>–<kbd>8</kbd> 切换特效 · <kbd>C</kbd> 拍空房间 · <kbd>Space</kbd> / 专属手势离场 · <kbd>B</kbd> / ✌️✌️ 双剪刀手变回 · <kbd>R</kbd> 恢复 · <kbd>M</kbd>/<kbd>Esc</kbd> 菜单
+      </p>
+      <div id="startStatus"></div>
+    </div>
+  </section>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const canvas = $('#canvas'), ctx = canvas.getContext('2d');
+  const video = document.createElement('video');
+  video.playsInline = true; video.muted = true;
+
+  const W = 960, H = 540;
+  const maskCanvas = document.createElement('canvas');
+  const frameCanvas = document.createElement('canvas');
+  const personCanvas = document.createElement('canvas');
+  const blurBgCanvas = document.createElement('canvas');
+  const cleanBgCanvas = document.createElement('canvas');
+  const glCanvas = document.createElement('canvas');
+  const snowCanvas = document.createElement('canvas');
+  [maskCanvas, frameCanvas, personCanvas, blurBgCanvas, cleanBgCanvas, glCanvas].forEach(c => { c.width = W; c.height = H; });
+  snowCanvas.width = 240; snowCanvas.height = 135;
+
+  const mctx = maskCanvas.getContext('2d', { willReadFrequently: true });
+  const fctx = frameCanvas.getContext('2d', { willReadFrequently: true });
+  const pctx = personCanvas.getContext('2d');
+  const bctx = blurBgCanvas.getContext('2d');
+  const cctx = cleanBgCanvas.getContext('2d');
+  const sctx = snowCanvas.getContext('2d');
+  const snowImg = sctx.createImageData(240, 135);
+
+  // ==================== WebGL 纯黑剪影碎裂着色器 ====================
+  const gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+  let glProg = null, glTex = null, uProgressLoc = null, uSeedLoc = null, noiseSeed = 1.0;
+
+  function initWebGLDissolve() {
+    if (!gl) return;
+    const vsSrc = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+      }
+    `;
+    const fsSrc = `
+      precision highp float;
+      varying vec2 v_uv;
+      uniform sampler2D u_person;
+      uniform float u_progress;
+      uniform float u_seed;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.1 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec4 p = texture2D(u_person, v_uv);
+        if (p.a < 0.05) discard;
+
+        float n = fbm(v_uv * vec2(14.0, 9.0) + vec2(u_seed, u_seed * 0.5));
+        float cutoff = u_progress * 1.15 - 0.05;
+        if (n < cutoff) discard;
+
+        float blacken = smoothstep(0.0, 0.42, u_progress);
+        float crisp = smoothstep(cutoff, cutoff + 0.012, n);
+        vec3 silhouette = vec3(0.025, 0.028, 0.038);
+        vec3 finalRgb = mix(p.rgb, silhouette, blacken);
+        gl_FragColor = vec4(finalRgb, p.a * crisp);
+      }
+    `;
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    };
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(glProg, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(glProg);
+    gl.useProgram(glProg);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(glProg, 'a_pos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    glTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, glTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    uProgressLoc = gl.getUniformLocation(glProg, 'u_progress');
+    uSeedLoc = gl.getUniformLocation(glProg, 'u_seed');
+  }
+
+  function uploadPersonToWebGL() {
+    if (!gl || !glTex) return;
+    gl.bindTexture(gl.TEXTURE_2D, glTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, personCanvas);
+  }
+
+  function renderWebGLDissolve(progress) {
+    if (!gl || !glProg) return;
+    gl.viewport(0, 0, W, H);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(glProg);
+    gl.bindTexture(gl.TEXTURE_2D, glTex);
+    gl.uniform1f(uProgressLoc, progress);
+    gl.uniform1f(uSeedLoc, noiseSeed);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  initWebGLDissolve();
+
+  // ==================== 主状态与模型 ====================
+  const effectKeys = ['crows', 'matrix', 'disney', 'tv', 'anime', 'portal', 'pop_bye', 'pop_hire'];
+  const durations = { crows: 2.9, matrix: 2.1, disney: 4.3, tv: 1.85, anime: 2.3, portal: 2.7, pop_bye: 2.4, pop_hire: 2.5 };
+  const matrixChars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン$#@%&*+=<>';
+
+  let stream = null, segmenter = null, faceMesh = null, handsModel = null;
+  let latest = null, ready = false, busy = false, faceBusy = false, handBusy = false;
+  let hasCleanBg = false, countdownEnd = 0, gestureEnabled = true, gestureHoldStart = 0, frameCount = 0;
+  let effect = 'crows', state = 'idle', startTime = 0, raf = 0;
+  let particles = [], bgDrops = [], streaks = [], fireworks = [], crows = [], feathers = [], popStars = [], portalSparks = [];
+  let personBox = { minX: 280, maxX: 680, minY: 100, maxY: 540, cx: 480, cy: 320, headCx: 480, headTop: 120, headW: 130 };
+  let trackedEyes = null;
+
+  try {
+    const savedBg = localStorage.getItem('magic_exit_clean_bg');
+    if (savedBg) {
+      const img = new Image();
+      img.onload = () => { cctx.drawImage(img, 0, 0, W, H); hasCleanBg = true; updateBgBadge(); };
+      img.src = savedBg;
+    }
+  } catch (e) {}
+
+  function updateBgBadge() {
+    $('#bgDot').classList.toggle('ok', hasCleanBg);
+    $('#bgText').textContent = hasCleanBg
+      ? '已就绪：真实空房间底图（可随时按 C 重新拍摄）'
+      : '尚未采集空房间底图（开启摄像头后按 C 键采集，效果更炸裂）';
+  }
+
+  function updateGestureBtn() {
+    const btn = $('#gestureToggle');
+    btn.classList.toggle('on', gestureEnabled);
+    btn.textContent = gestureEnabled ? '✋ 手势触发：已开启（仅认当前特效）' : '✋ 手势触发：已关闭（仅按键触发）';
+  }
+
+  function getCoverTransform(source) {
+    const sw = source.width || source.videoWidth || W;
+    const sh = source.height || source.videoHeight || H;
+    const s = Math.max(W / sw, H / sh);
+    const dw = sw * s, dh = sh * s;
+    return { ox: (W - dw) / 2, oy: (H - dh) / 2, dw, dh };
+  }
+
+  function fitCover(c, source) {
+    const { ox, oy, dw, dh } = getCoverTransform(source);
+    c.drawImage(source, ox, oy, dw, dh);
+  }
+
+  function black() {
+    ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.filter = 'none'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = () => reject(Error('模型脚本加载失败，请检查网络'));
+      document.head.appendChild(s);
+    });
+  }
+
+  // ==================== 8 套专属手势 + 双剪刀手返回判定 ====================
+  function d2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function analyzeHand(lm) {
+    const wrist = lm[0];
+    const palm = Math.max(0.01, d2(wrist, lm[9]));
+    const ext = (tip, pip) => d2(lm[tip], wrist) > d2(lm[pip], wrist) * 1.14;
+    const curl = (tip, pip, mcp) => d2(lm[tip], wrist) < d2(lm[pip], wrist) * 1.04 || d2(lm[tip], lm[mcp]) < palm * 0.72;
+
+    const thumbOut = d2(lm[4], lm[17]) > d2(lm[2], lm[17]) * 1.06 && d2(lm[4], lm[5]) > palm * 0.44;
+    const idxExt = ext(8, 6), midExt = ext(12, 10), ringExt = ext(16, 14), pkyExt = ext(20, 18);
+    const idxCurl = curl(8, 6, 5), midCurl = curl(12, 10, 9), ringCurl = curl(16, 14, 13), pkyCurl = curl(20, 18, 17);
+
+    return {
+      isGun: thumbOut && idxExt && midCurl && ringCurl && pkyCurl,
+      isOpen: thumbOut && idxExt && midExt && ringExt && pkyExt,
+      isFist: idxCurl && midCurl && ringCurl && pkyCurl && d2(lm[4], lm[9]) < palm * 0.85,
+      isRock: idxExt && pkyExt && midCurl && ringCurl,
+      isPeace: idxExt && midExt && ringCurl && pkyCurl
+    };
+  }
+
+  function matchesCurrentGesture(hands) {
+    if (!hands || hands.length === 0) return false;
+    const states = hands.map(analyzeHand);
+
+    if (effect === 'crows' || effect === 'matrix' || effect === 'tv') {
+      return states.some(s => s.isGun);
+    }
+    if (effect === 'disney') {
+      return hands.length === 2 && states[0].isOpen && states[1].isOpen && d2(hands[0][9], hands[1][9]) > 0.14;
+    }
+    if (effect === 'anime') {
+      return states.some(s => s.isFist);
+    }
+    if (effect === 'portal') {
+      return states.some(s => s.isRock);
+    }
+    if (effect === 'pop_bye') {
+      return hands.length === 1 && states[0].isOpen;
+    }
+    if (effect === 'pop_hire') {
+      return hands.length === 2 && d2(hands[0][9], hands[1][9]) < 0.16 && d2(hands[0][0], hands[1][0]) < 0.19;
+    }
+    return false;
+  }
+
+  function matchesReturnGesture(hands) {
+    if (!hands || hands.length !== 2) return false;
+    const states = hands.map(analyzeHand);
+    return states[0].isPeace && states[1].isPeace;
+  }
+
+  async function setupModels() {
+    if (!segmenter) {
+      if (typeof SelfieSegmentation === 'undefined') {
+        await loadScript('https://fastly.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js');
+      }
+      segmenter = new SelfieSegmentation({
+        locateFile: f => `https://fastly.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/${f}`
+      });
+      segmenter.setOptions({ modelSelection: 1 });
+      segmenter.onResults(r => { latest = r; if (state === 'idle') drawLive(r); });
+      await segmenter.initialize();
+    }
+    if (!faceMesh) {
+      try {
+        if (typeof FaceMesh === 'undefined') {
+          await loadScript('https://fastly.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js');
+        }
+        faceMesh = new FaceMesh({
+          locateFile: f => `https://fastly.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/${f}`
+        });
+        faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+        faceMesh.onResults(res => {
+          const lm = res.multiFaceLandmarks && res.multiFaceLandmarks[0];
+          if (!lm || !video.videoWidth) { trackedEyes = null; return; }
+          const { ox, oy, dw, dh } = getCoverTransform(video);
+          const l = lm[468] || { x: (lm[33].x + lm[133].x) / 2, y: (lm[33].y + lm[133].y) / 2 };
+          const r = lm[473] || { x: (lm[362].x + lm[263].x) / 2, y: (lm[362].y + lm[263].y) / 2 };
+          const eyeDist = Math.hypot((r.x - l.x) * dw, (r.y - l.y) * dh);
+          trackedEyes = {
+            left: { x: ox + l.x * dw, y: oy + l.y * dh },
+            right: { x: ox + r.x * dw, y: oy + r.y * dh },
+            radius: Math.max(8, eyeDist * 0.14)
+          };
+        });
+        await faceMesh.initialize();
+      } catch (e) { faceMesh = null; }
+    }
+    if (!handsModel) {
+      try {
+        if (typeof Hands === 'undefined') {
+          await loadScript('https://fastly.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js');
+        }
+        handsModel = new Hands({
+          locateFile: f => `https://fastly.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${f}`
+        });
+        handsModel.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+        handsModel.onResults(res => {
+          if (!gestureEnabled || countdownEnd > 0 || !$('#setup').classList.contains('hidden')) {
+            gestureHoldStart = 0; return;
+          }
+          if (state === 'idle') {
+            if (matchesCurrentGesture(res.multiHandLandmarks)) {
+              if (!gestureHoldStart) gestureHoldStart = performance.now();
+              else if (performance.now() - gestureHoldStart >= 350) {
+                gestureHoldStart = 0;
+                launch();
+              }
+            } else {
+              gestureHoldStart = 0;
+            }
+          } else if (state === 'done') {
+            if (matchesReturnGesture(res.multiHandLandmarks)) {
+              if (!gestureHoldStart) gestureHoldStart = performance.now();
+              else if (performance.now() - gestureHoldStart >= 350) {
+                gestureHoldStart = 0;
+                returnPerson();
+              }
+            } else {
+              gestureHoldStart = 0;
+            }
+          } else {
+            gestureHoldStart = 0;
+          }
+        });
+        await handsModel.initialize();
+      } catch (e) { handsModel = null; }
+    }
+  }
+
+  function enterStage() {
+    ready = true;
+    $('#setup').classList.add('hidden');
+    $('#start').textContent = '返回画面';
+    state = 'idle';
+    gestureHoldStart = 0;
+    if (latest) drawLive(latest);
+  }
+
+  function toggleMenu() {
+    if (!ready) return;
+    const setup = $('#setup');
+    if (setup.classList.contains('hidden')) { reset(); setup.classList.remove('hidden'); }
+    else setup.classList.add('hidden');
+  }
+
+  async function startCamera() {
+    if (stream && ready) { enterStage(); return; }
+    $('#start').disabled = true;
+    $('#startStatus').textContent = '正在加载 AI 人像分割、眼球与手势识别引擎…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      await setupModels();
+      $('#start').disabled = false; $('#startStatus').textContent = '';
+      enterStage(); cameraLoop();
+    } catch (e) {
+      $('#startStatus').textContent = '启动失败：' + (e.message || '请允许 Chrome 使用摄像头');
+      $('#start').disabled = false;
+    }
+  }
+
+  async function cameraLoop() {
+    if (!stream) return;
+    frameCount++;
+    if (video.readyState >= 2) {
+      if (state === 'idle') {
+        if (!busy && segmenter) {
+          busy = true;
+          try { await segmenter.send({ image: video }); } catch (e) {}
+          busy = false;
+        }
+        if (!faceBusy && faceMesh && effect === 'crows' && frameCount % 2 === 0) {
+          faceBusy = true;
+          try { await faceMesh.send({ image: video }); } catch (e) {}
+          faceBusy = false;
+        }
+      }
+      if ((state === 'idle' || state === 'done') && !handBusy && handsModel && gestureEnabled && countdownEnd === 0 && $('#setup').classList.contains('hidden') && frameCount % 3 === 0) {
+        handBusy = true;
+        try { await handsModel.send({ image: video }); } catch (e) {}
+        handBusy = false;
+      }
+    }
+    requestAnimationFrame(cameraLoop);
+  }
+
+  function drawLive(r) {
+    black();
+    if (r) fitCover(ctx, r.image);
+    if (countdownEnd > 0) {
+      const rem = (countdownEnd - performance.now()) / 1000;
+      if (rem > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 28px Inter,"PingFang SC",sans-serif';
+        ctx.fillText('请先离开镜头，正在采集空房间底图…', W / 2, H / 2 - 48);
+        ctx.font = '800 84px Inter,sans-serif'; ctx.fillStyle = '#79f2e6';
+        ctx.fillText(Math.ceil(rem), W / 2, H / 2 + 28);
+        ctx.restore();
+      } else {
+        countdownEnd = 0;
+        cctx.clearRect(0, 0, W, H); fitCover(cctx, r.image);
+        hasCleanBg = true; updateBgBadge();
+        try { localStorage.setItem('magic_exit_clean_bg', cleanBgCanvas.toDataURL('image/jpeg', 0.85)); } catch (e) {}
+      }
+    }
+  }
+
+  function startBgCapture() {
+    if (!ready || !latest) return;
+    if (!$('#setup').classList.contains('hidden')) $('#setup').classList.add('hidden');
+    reset();
+    countdownEnd = performance.now() + 3000;
+  }
+
+  function makeDemo() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    cctx.clearRect(0, 0, W, H);
+    const g = cctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#d8d0c5'); g.addColorStop(1, '#b5aa9d');
+    cctx.fillStyle = g; cctx.fillRect(0, 0, W, H);
+    cctx.fillStyle = '#9a8e7f'; cctx.fillRect(70, 90, 170, 380);
+    hasCleanBg = true; updateBgBadge();
+
+    const image = document.createElement('canvas'); image.width = W; image.height = H;
+    const c = image.getContext('2d');
+    c.drawImage(cleanBgCanvas, 0, 0);
+    c.fillStyle = '#d4b499'; c.beginPath(); c.arc(480, 195, 64, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1e1c2e'; c.beginPath(); c.arc(480, 172, 69, Math.PI, Math.PI * 2);
+    c.lineTo(548, 200); c.quadraticCurveTo(515, 118, 412, 185); c.fill();
+    c.fillStyle = '#4c5885'; c.beginPath(); c.moveTo(382, 278); c.quadraticCurveTo(480, 238, 578, 278);
+    c.lineTo(655, 545); c.lineTo(305, 545); c.closePath(); c.fill();
+
+    const mask = document.createElement('canvas'); mask.width = W; mask.height = H;
+    const m = mask.getContext('2d');
+    m.fillStyle = 'white'; m.beginPath(); m.arc(480, 195, 68, 0, Math.PI * 2); m.fill();
+    m.beginPath(); m.moveTo(378, 272); m.quadraticCurveTo(480, 235, 582, 272);
+    m.lineTo(658, 555); m.lineTo(302, 555); m.closePath(); m.fill();
+
+    trackedEyes = { left: { x: 458, y: 196 }, right: { x: 502, y: 196 }, radius: 10 };
+    latest = { image, segmentationMask: mask };
+    enterStage();
+  }
+
+  function capture() {
+    fctx.clearRect(0, 0, W, H); fitCover(fctx, latest.image);
+    mctx.clearRect(0, 0, W, H); mctx.drawImage(latest.segmentationMask, 0, 0, W, H);
+
+    pctx.clearRect(0, 0, W, H);
+    pctx.globalCompositeOperation = 'source-over'; pctx.drawImage(frameCanvas, 0, 0);
+    pctx.globalCompositeOperation = 'destination-in'; pctx.drawImage(maskCanvas, 0, 0);
+    pctx.globalCompositeOperation = 'source-over';
+
+    bctx.clearRect(0, 0, W, H);
+    bctx.filter = 'blur(42px) brightness(0.35)';
+    bctx.drawImage(frameCanvas, -40, -40, W + 80, H + 80);
+    bctx.filter = 'none';
+
+    noiseSeed = 1.0 + Math.random() * 50.0;
+    uploadPersonToWebGL();
+  }
+
+  // 纯黑无蓝晕乌鸦
+  function drawCrow(c, x, y, size, dir, tilt, flap, alpha) {
+    c.save();
+    c.translate(x, y); c.scale(dir * size, size); c.rotate(tilt); c.globalAlpha = alpha;
+    const f1 = Math.sin(flap), f2 = Math.sin(flap - 0.55);
+
+    c.fillStyle = '#090a0e';
+    c.beginPath();
+    c.moveTo(0.08, -0.14);
+    c.quadraticCurveTo(-0.08, -0.82 + f2 * 0.58, -0.50, -0.90 + f2 * 0.85);
+    c.lineTo(-0.36, -0.66 + f2 * 0.72); c.lineTo(-0.54, -0.60 + f2 * 0.65);
+    c.lineTo(-0.34, -0.44 + f2 * 0.5); c.quadraticCurveTo(-0.22, -0.22, -0.16, -0.06);
+    c.closePath(); c.fill();
+
+    c.strokeStyle = '#06070a'; c.lineWidth = 0.06; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-0.06, 0.22); c.lineTo(-0.22, 0.43); c.lineTo(-0.14, 0.49);
+    c.moveTo(-0.22, 0.43); c.lineTo(-0.30, 0.47);
+    c.moveTo(-0.16, 0.20); c.lineTo(-0.31, 0.39);
+    c.stroke();
+
+    c.fillStyle = '#06070a';
+    c.beginPath();
+    c.moveTo(0.86, -0.22);
+    c.quadraticCurveTo(0.68, -0.35, 0.54, -0.39);
+    c.quadraticCurveTo(0.40, -0.43, 0.28, -0.28);
+    c.quadraticCurveTo(0.04, -0.20, -0.34, -0.02);
+    c.lineTo(-0.90, 0.08); c.lineTo(-0.82, 0.23); c.lineTo(-0.88, 0.35); c.lineTo(-0.42, 0.25);
+    c.quadraticCurveTo(0.05, 0.33, 0.42, 0.14);
+    c.quadraticCurveTo(0.56, 0.02, 0.62, -0.10);
+    c.lineTo(0.86, -0.22);
+    c.closePath(); c.fill();
+
+    c.fillStyle = '#07080c';
+    c.beginPath(); c.moveTo(0.18, -0.06);
+    if (f1 < 0.15) {
+      const up = -0.94 + f1 * 0.45;
+      c.quadraticCurveTo(0.12, up * 0.65, -0.30, up * 1.10);
+      c.lineTo(-0.22, up * 0.86); c.lineTo(-0.46, up * 0.94);
+      c.lineTo(-0.34, up * 0.70); c.lineTo(-0.58, up * 0.74);
+      c.lineTo(-0.40, up * 0.48); c.quadraticCurveTo(-0.25, up * 0.22, -0.18, 0.06);
+    } else {
+      const dn = 0.44 + f1 * 0.66;
+      c.quadraticCurveTo(0.08, dn * 0.55, -0.26, dn * 1.02);
+      c.lineTo(-0.19, dn * 0.78); c.lineTo(-0.42, dn * 0.86);
+      c.lineTo(-0.31, dn * 0.60); c.quadraticCurveTo(-0.21, dn * 0.28, -0.18, 0.04);
+    }
+    c.closePath(); c.fill();
+
+    c.fillStyle = '#d91424';
+    c.beginPath(); c.arc(0.54, -0.24, 0.038, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  function drawFeather(c, x, y, size, rot, alpha) {
+    c.save();
+    c.translate(x, y); c.rotate(rot); c.globalAlpha = alpha;
+    c.fillStyle = '#08090c';
+    c.beginPath();
+    c.moveTo(size, 0);
+    c.quadraticCurveTo(size * 0.15, -size * 0.30, -size * 0.85, -size * 0.06);
+    c.lineTo(-size, 0.04);
+    c.quadraticCurveTo(size * 0.15, size * 0.26, size, 0);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+
+  function buildSceneData() {
+    const md = mctx.getImageData(0, 0, W, H).data;
+    const fd = fctx.getImageData(0, 0, W, H).data;
+    const out = [];
+
+    let minX = W, maxX = 0, minY = H, maxY = 0;
+    const personPoints = [];
+    for (let y = 0; y < H; y += 6) {
+      let rowCount = 0;
+      for (let x = 0; x < W; x += 6) {
+        const i = (y * W + x) * 4;
+        if (md[i] > 110 || md[i + 3] > 110) {
+          rowCount++;
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+          personPoints.push([x, y]);
+        }
+      }
+      if (rowCount >= 4 && minY === H) minY = y;
+    }
+    if (maxX <= minX) { minX = 320; maxX = 640; minY = 100; maxY = 540; }
+    personBox = { minX, maxX, minY, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, headCx: (minX + maxX) / 2, headTop: minY, headW: Math.max(100, (maxX - minX) * 0.42) };
+
+    const step = effect === 'matrix' ? 9 : 10;
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const i = (y * W + x) * 4;
+        if (!(md[i] > 110 || md[i + 3] > 110)) continue;
+        const rgb = [fd[i], fd[i + 1], fd[i + 2]];
+        const ny = (y - minY) / Math.max(1, maxY - minY);
+        const angle = Math.random() * Math.PI * 2;
+
+        if (effect === 'anime') {
+          if (Math.random() < 0.25) continue;
+          out.push({ x, y, ox: x, oy: y, delay: 0.22 + Math.random() * 0.4, life: 0.6 + Math.random() * 0.7, size: 1.2 + Math.random() * 2.8, speed: 420 + Math.random() * 580, phase: angle, rgb });
+        } else if (effect === 'matrix') {
+          out.push({
+            x, y, ox: x, oy: y,
+            delay: 0.12 + Math.random() * 0.16,
+            life: 0.95 + Math.random() * 0.55,
+            size: 10 + Math.random() * 5,
+            char: matrixChars[Math.floor(Math.random() * matrixChars.length)],
+            vy: 260 + Math.random() * 380,
+            bright: Math.random() > 0.72
+          });
+        } else if (effect === 'disney') {
+          if (Math.random() < 0.2) continue;
+          out.push({ x, y, ox: x, oy: y, delay: (1 - ny) * 0.26 + Math.random() * 0.14, life: 1.3 + Math.random() * 0.6, size: 1.2 + Math.random() * 2.4, spiralR: 15 + Math.random() * 55, phase: angle, gold: Math.random() > 0.35 });
+        }
+      }
+    }
+
+    if (effect === 'crows') {
+      const cx = personBox.cx, cy = personBox.cy;
+      crows = Array.from({ length: 125 }, (_, idx) => {
+        const pt = personPoints.length ? personPoints[Math.floor(Math.random() * personPoints.length)] : [cx, cy];
+        const isHero = idx < 22;
+        const ox = pt[0], oy = pt[1];
+        const dir = idx % 2 === 0 ? 1 : -1;
+        const spreadY = (Math.random() - 0.55) * 1.1;
+        const speed = isHero ? 820 + Math.random() * 380 : 520 + Math.random() * 460;
+        const vx = dir * (speed * (0.88 + Math.random() * 0.42));
+        const vy = spreadY * speed * 0.62;
+        return {
+          ox, oy, dir, delay: 0.30 + Math.random() * 0.16, life: 1.85, vx, vy,
+          tilt: Math.atan2(vy, Math.abs(vx)) * 0.58,
+          size: isHero ? 42 + Math.random() * 28 : 14 + Math.random() * 19,
+          grow: isHero ? 0.65 : 0.2, flapSpeed: 16 + Math.random() * 11, phase: Math.random() * Math.PI * 2
+        };
+      });
+      feathers = Array.from({ length: 90 }, () => {
+        const pt = personPoints.length ? personPoints[Math.floor(Math.random() * personPoints.length)] : [cx, cy];
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        return {
+          ox: pt[0], oy: pt[1], delay: 0.36 + Math.random() * 0.45, life: 1.8 + Math.random() * 0.8,
+          vx: dir * (70 + Math.random() * 200), vy: -40 + Math.random() * 80,
+          fallSpeed: 65 + Math.random() * 80, sway: 26 + Math.random() * 36,
+          size: 5.5 + Math.random() * 5.0, rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 4.8, phase: Math.random() * Math.PI * 2
+        };
+      });
+    }
+
+    portalSparks = Array.from({ length: 75 }, () => {
+      const a = Math.random() * Math.PI * 2;
+      return {
+        a, r: 90 + Math.random() * 130, speed: 2.2 + Math.random() * 3.5,
+        size: 2.5 + Math.random() * 4.5, phase: Math.random() * Math.PI * 2,
+        color: Math.random() > 0.35 ? '#7cff44' : '#eaff6b'
+      };
+    });
+
+    popStars = Array.from({ length: 26 }, (_, i) => {
+      const a = (i / 26) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      return {
+        a, dist: 165 + Math.random() * 255, size: 12 + Math.random() * 16,
+        rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 5,
+        color: i % 3 === 0 ? '#ffe600' : i % 3 === 1 ? '#00f0ff' : '#ff2e93'
+      };
+    });
+
+    streaks = Array.from({ length: 80 }, () => ({ x: Math.random() * W, y: Math.random() * H, len: 60 + Math.random() * 300, speed: 500 + Math.random() * 850, w: 0.6 + Math.random() * 2.2, hue: Math.random() > 0.6 ? 185 : 265 }));
+    bgDrops = Array.from({ length: 64 }, (_, idx) => ({ x: idx * 15 + 7, y: Math.random() * H, speed: 260 + Math.random() * 360, len: 8 + Math.floor(Math.random() * 14), seed: Math.floor(Math.random() * 100) }));
+
+    const fwSpots = [{ x: 185, y: 155, t: 1.35, hue: 42 }, { x: 775, y: 145, t: 1.65, hue: 205 }, { x: 480, y: 105, t: 1.95, hue: 46 }, { x: 280, y: 270, t: 2.25, hue: 330 }, { x: 680, y: 265, t: 2.45, hue: 40 }];
+    fireworks = fwSpots.map(spot => ({
+      ...spot,
+      sparks: Array.from({ length: 95 }, (_, k) => {
+        const a = (k / 95) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
+        return { a, v: 45 + Math.random() * 135, size: 1.1 + Math.random() * 1.8, trail: 0.14 + Math.random() * 0.12 };
+      })
+    }));
+    return out;
+  }
+
+  function launch() {
+    if (!ready || state === 'animating' || state === 'returning' || !latest) return;
+    if (!$('#setup').classList.contains('hidden')) $('#setup').classList.add('hidden');
+    countdownEnd = 0;
+    gestureHoldStart = 0;
+    capture();
+    particles = buildSceneData();
+    state = 'animating';
+    startTime = performance.now();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(animate);
+  }
+
+  // ==================== 1. 写轮眼·鸦群幻术（参考图同款锐利拉丝红眼） ====================
+  function renderCrows(t) {
+    let shakeX = 0, shakeY = 0;
+    if (t > 0.26 && t < 0.36) {
+      const mag = (1 - (t - 0.26) / 0.10) * 6;
+      shakeX = (Math.random() - 0.5) * 2 * mag;
+      shakeY = (Math.random() - 0.5) * 2 * mag;
+    }
+    ctx.save(); ctx.translate(shakeX, shakeY);
+    if (hasCleanBg) ctx.drawImage(cleanBgCanvas, 0, 0); else ctx.drawImage(blurBgCanvas, 0, 0);
+
+    if (t < 0.56) {
+      const progress = Math.max(0, Math.min(1, (t - 0.22) / 0.32));
+      if (gl && glProg) { renderWebGLDissolve(progress); ctx.drawImage(glCanvas, 0, 0); }
+      else { ctx.save(); ctx.globalAlpha = 1 - progress; ctx.drawImage(personCanvas, 0, 0); ctx.restore(); }
+    }
+
+    if (t > 0.02 && t < 0.28) {
+      const f = Math.sin(((t - 0.02) / 0.26) * Math.PI);
+      const eye = trackedEyes ? trackedEyes.right : { x: personBox.headCx + personBox.headW * 0.2, y: personBox.headTop + personBox.headW * 0.48 };
+      const er = trackedEyes ? trackedEyes.radius : 9;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = f;
+
+      const rg = ctx.createRadialGradient(eye.x, eye.y, 1, eye.x, eye.y, er * 2.1);
+      rg.addColorStop(0, '#ffffff');
+      rg.addColorStop(0.22, '#ff1c2e');
+      rg.addColorStop(0.55, 'rgba(215, 0, 18, 0.65)');
+      rg.addColorStop(1, 'rgba(180, 0, 10, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(eye.x, eye.y, er * 2.1, 0, Math.PI * 2); ctx.fill();
+
+      const outLen = 78 + f * 58;
+      const inLen = 16 + f * 10;
+      ctx.translate(eye.x, eye.y);
+      ctx.rotate(-0.08);
+
+      const sg = ctx.createLinearGradient(-inLen, 0, outLen, 0);
+      sg.addColorStop(0, 'rgba(255, 10, 25, 0)');
+      sg.addColorStop(0.16, '#ff1224');
+      sg.addColorStop(0.24, '#ffffff');
+      sg.addColorStop(0.55, '#ff0818');
+      sg.addColorStop(1, 'rgba(255, 0, 15, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(-inLen, 0);
+      ctx.lineTo(0, -3.4);
+      ctx.lineTo(outLen, 0);
+      ctx.lineTo(0, 3.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(-inLen * 0.5, 0);
+      ctx.lineTo(0, -1.2);
+      ctx.lineTo(outLen * 0.42, 0);
+      ctx.lineTo(0, 1.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const ft of feathers) {
+      const age = t - ft.delay; if (age < 0 || age > ft.life) continue;
+      const q = age / ft.life, burst = 1 - Math.pow(1 - Math.min(1, age / 0.45), 3);
+      const x = ft.ox + ft.vx * burst + Math.sin(age * 3.4 + ft.phase) * ft.sway * q;
+      const y = ft.oy + ft.vy * burst + ft.fallSpeed * age * age * 0.68;
+      drawFeather(ctx, x, y, ft.size, ft.rot + age * ft.vrot, Math.min(1, age * 12) * Math.max(0, 1 - Math.pow(q, 2.2)));
+    }
+    for (const c of crows) {
+      const age = t - c.delay; if (age < 0 || age > c.life) continue;
+      const q = age / c.life, burst = 1 - Math.pow(1 - q, 1.55);
+      const x = c.ox + c.vx * burst, y = c.oy + c.vy * burst + Math.sin(age * 6.5 + c.phase) * 10;
+      if (x < -140 || x > W + 140 || y < -140 || y > H + 140) continue;
+      drawCrow(ctx, x, y, c.size * (0.68 + q * c.grow), c.dir, c.tilt, age * c.flapSpeed + c.phase, Math.min(1, age * 22));
+    }
+    ctx.restore();
+  }
+
+  // ==================== 2. 极客终端断联（收尾切回空房间） ====================
+  function renderMatrix(t) {
+    if (t < 0.16) {
+      ctx.drawImage(frameCanvas, 0, 0);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(0, 255, 110, ${0.45 * (1 - t / 0.16)})`;
+      ctx.fillRect(0, 0, W, H); ctx.restore();
+      return;
+    }
+
+    ctx.fillStyle = '#010a04';
+    ctx.fillRect(0, 0, W, H);
+
+    const rainAlpha = Math.max(0, 1 - Math.max(0, t - 1.35) / 0.5);
+    if (rainAlpha > 0) {
+      ctx.save();
+      ctx.font = '700 13px ui-monospace,SFMono-Regular,Menlo,monospace';
+      ctx.textAlign = 'center';
+      for (const col of bgDrops) {
+        const headY = (col.y + col.speed * t * 1.4) % (H + col.len * 16);
+        for (let k = 0; k < col.len; k++) {
+          const cy = headY - k * 15; if (cy < 0 || cy > H) continue;
+          const charIdx = (col.seed + k + Math.floor(t * 18)) % matrixChars.length;
+          ctx.fillStyle = k === 0 ? `rgba(220,255,235,${0.95 * rainAlpha})` : `rgba(25,235,105,${(1 - k / col.len) * 0.45 * rainAlpha})`;
+          ctx.fillText(matrixChars[charIdx], col.x, cy);
+        }
+      }
+      ctx.restore();
+    }
+
+    ctx.save(); ctx.textAlign = 'center';
+    for (const p of particles) {
+      const age = t - p.delay; if (age < 0 || age > p.life) continue;
+      const q = age / p.life;
+      ctx.globalAlpha = Math.max(0, 1 - Math.pow(q, 1.8));
+      ctx.font = `700 ${p.size}px ui-monospace,SFMono-Regular,Menlo,monospace`;
+      ctx.fillStyle = p.bright && q < 0.35 ? '#e6fff0' : '#00ff6a';
+      const ch = matrixChars[(p.char.charCodeAt(0) + Math.floor(age * 20)) % matrixChars.length];
+      ctx.fillText(ch, p.ox, p.oy + p.vy * q * q);
+    }
+    ctx.restore();
+
+    if (t > 0.72 && t < 1.82) {
+      const fullText = '> CONNECTION TERMINATED';
+      const shown = fullText.slice(0, Math.floor(Math.min(1, (t - 0.72) / 0.40) * fullText.length));
+      const blink = Math.floor(t * 12) % 2 === 0 ? '_' : ' ';
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 18, 8, 0.85)';
+      ctx.strokeStyle = '#00ff6a'; ctx.lineWidth = 2;
+      ctx.fillRect(W / 2 - 230, H / 2 - 34, 460, 68);
+      ctx.strokeRect(W / 2 - 230, H / 2 - 34, 460, 68);
+      ctx.font = '700 24px ui-monospace,SFMono-Regular,Menlo,monospace';
+      ctx.fillStyle = '#00ff6a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#00ff6a'; ctx.shadowBlur = 12;
+      ctx.fillText(shown + blink, W / 2 - 196, H / 2);
+      ctx.restore();
+    }
+
+    if (t > 1.82 && hasCleanBg) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (t - 1.82) / 0.28);
+      ctx.drawImage(cleanBgCanvas, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // ==================== 3. 迪士尼城堡烟花 2027（柔和梦幻城堡 + 定格海报） ====================
+  function drawDreamyCastle(c, alpha) {
+    c.save();
+    c.globalAlpha = alpha;
+    const cx = W / 2, by = H;
+
+    const backGlow = c.createRadialGradient(cx, by - 90, 20, cx, by - 90, 260);
+    backGlow.addColorStop(0, 'rgba(95, 130, 235, 0.28)');
+    backGlow.addColorStop(0.55, 'rgba(50, 70, 160, 0.12)');
+    backGlow.addColorStop(1, 'rgba(10, 15, 40, 0)');
+    c.fillStyle = backGlow;
+    c.beginPath(); c.arc(cx, by - 90, 260, 0, Math.PI * 2); c.fill();
+
+    const grad = c.createLinearGradient(0, by - 260, 0, by);
+    grad.addColorStop(0, '#162048');
+    grad.addColorStop(0.55, '#0b1029');
+    grad.addColorStop(1, '#040614');
+    c.fillStyle = grad;
+
+    c.beginPath();
+    c.moveTo(cx - 320, by);
+    c.quadraticCurveTo(cx - 220, by - 45, cx - 150, by - 40);
+    c.lineTo(cx + 150, by - 40);
+    c.quadraticCurveTo(cx + 220, by - 45, cx + 320, by);
+    c.closePath();
+    c.fill();
+
+    const spires = [
+      { x: cx - 155, base: by - 32, w: 22, h: 48, tip: 44 },
+      { x: cx + 155, base: by - 32, w: 22, h: 48, tip: 44 },
+      { x: cx - 108, base: by - 40, w: 26, h: 70, tip: 56 },
+      { x: cx + 108, base: by - 40, w: 26, h: 70, tip: 56 },
+      { x: cx - 58,  base: by - 48, w: 28, h: 92, tip: 66 },
+      { x: cx + 58,  base: by - 48, w: 28, h: 92, tip: 66 },
+      { x: cx - 22,  base: by - 55, w: 20, h: 112, tip: 52 },
+      { x: cx + 22,  base: by - 55, w: 20, h: 112, tip: 52 },
+      { x: cx,       base: by - 55, w: 34, h: 122, tip: 88 }
+    ];
+    c.fillRect(cx - 120, by - 95, 240, 95);
+    c.fillRect(cx - 75, by - 135, 150, 50);
+
+    for (const s of spires) {
+      c.fillRect(s.x - s.w / 2, s.base - s.h, s.w, s.h);
+      c.beginPath();
+      c.moveTo(s.x - s.w / 2 - 4, s.base - s.h);
+      c.quadraticCurveTo(s.x - s.w * 0.15, s.base - s.h - s.tip * 0.55, s.x, s.base - s.h - s.tip);
+      c.quadraticCurveTo(s.x + s.w * 0.15, s.base - s.h - s.tip * 0.55, s.x + s.w / 2 + 4, s.base - s.h);
+      c.closePath();
+      c.fill();
+    }
+
+    c.fillStyle = 'rgba(255, 224, 140, 0.78)';
+    c.shadowColor = '#ffd54f'; c.shadowBlur = 8;
+    const wins = [[cx, by - 148], [cx - 58, by - 118], [cx + 58, by - 118], [cx - 108, by - 88], [cx + 108, by - 88], [cx - 32, by - 68], [cx + 32, by - 68]];
+    for (const [wx, wy] of wins) {
+      c.beginPath(); c.arc(wx, wy, 2.6, Math.PI, 0); c.lineTo(wx + 2.6, wy + 7); c.lineTo(wx - 2.6, wy + 7); c.closePath(); c.fill();
+    }
+    const mist = c.createLinearGradient(0, by - 45, 0, by);
+    mist.addColorStop(0, 'rgba(18, 28, 70, 0)');
+    mist.addColorStop(1, 'rgba(6, 10, 26, 0.85)');
+    c.shadowBlur = 0; c.fillStyle = mist; c.fillRect(0, by - 45, W, 45);
+    c.restore();
+  }
+
+  function renderDisney(t) {
+    const sky = ctx.createRadialGradient(W * 0.5, H * 0.35, 30, W * 0.5, H * 0.5, W * 0.78);
+    sky.addColorStop(0, '#1a2556'); sky.addColorStop(0.55, '#090e26'); sky.addColorStop(1, '#02040c');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    for (let i = 0; i < 65; i++) {
+      const sx = (i * 157) % W, sy = (i * 97) % (H * 0.85);
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + i * 1.3));
+      ctx.globalAlpha = twinkle;
+      ctx.fillStyle = i % 3 === 0 ? '#ffe7a8' : '#d6eeff';
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0 ? 1.4 : 0.9), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const pAlpha = Math.max(0, 1 - t / 0.45);
+    if (pAlpha > 0) { ctx.save(); ctx.globalAlpha = pAlpha; ctx.drawImage(personCanvas, 0, 0); ctx.restore(); }
+
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of particles) {
+      const age = t - p.delay; if (age < 0 || age > p.life) continue;
+      const q = age / p.life, ease = q * q;
+      const x = p.ox + (W * 0.5 - p.ox) * ease * 0.65 + Math.cos(p.phase + age * 5.5) * p.spiralR * (1 - q * 0.5);
+      const y = p.oy - (p.oy - 140) * ease;
+      ctx.globalAlpha = Math.max(0, Math.sin(Math.min(1, q) * Math.PI) * 0.9);
+      ctx.fillStyle = p.gold ? '#ffe299' : '#9ee5ff';
+      ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const fw of fireworks) {
+      const ft = t - fw.t; if (ft < 0 || ft > 2.4) continue;
+      const fq = ft / 2.4, expand = 1 - Math.pow(1 - Math.min(1, ft / 0.85), 3);
+      const gravity = 46 * ft * ft, alpha = Math.max(0, 1 - Math.pow(fq, 1.6));
+      if (ft < 0.25) {
+        ctx.globalAlpha = (1 - ft / 0.25) * 0.9;
+        const cg = ctx.createRadialGradient(fw.x, fw.y, 1, fw.x, fw.y, 48);
+        cg.addColorStop(0, '#fff'); cg.addColorStop(0.4, `hsla(${fw.hue},95%,75%,0.7)`); cg.addColorStop(1, 'transparent');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(fw.x, fw.y, 48, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const sp of fw.sparks) {
+        const dist = sp.v * expand, sx = fw.x + Math.cos(sp.a) * dist, sy = fw.y + Math.sin(sp.a) * dist + gravity;
+        const prevDist = sp.v * Math.max(0, expand - sp.trail);
+        const px = fw.x + Math.cos(sp.a) * prevDist, py = fw.y + Math.sin(sp.a) * prevDist + 46 * Math.max(0, ft - 0.08) * Math.max(0, ft - 0.08);
+        const twinkle = ft > 0.7 ? (0.5 + 0.5 * Math.sin(ft * 28 + sp.a * 10)) : 1;
+        ctx.globalAlpha = alpha * twinkle * 0.88;
+        ctx.strokeStyle = `hsla(${fw.hue}, 92%, ${ft < 0.5 ? 82 : 68}%, 1)`; ctx.lineWidth = sp.size;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx, sy); ctx.stroke();
+        ctx.fillStyle = '#fff9e6'; ctx.beginPath(); ctx.arc(sx, sy, sp.size * 0.75, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    const castleAlpha = Math.max(0, Math.min(1, (t - 0.45) / 0.75));
+    if (castleAlpha > 0) drawDreamyCastle(ctx, castleAlpha);
+
+    const arcT = (t - 0.55) / 1.05;
+    if (arcT > 0 && arcT < 1.25) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const steps = 36, curProg = Math.min(1, arcT), tailStart = Math.max(0, arcT - 0.42);
+      for (let i = 0; i < steps; i++) {
+        const u = tailStart + (curProg - tailStart) * (i / steps); if (u < 0 || u > 1) continue;
+        const bx = (1 - u) * (1 - u) * 160 + 2 * (1 - u) * u * 480 + u * u * 800;
+        const by = (1 - u) * (1 - u) * 260 + 2 * (1 - u) * u * 55 + u * u * 225;
+        ctx.globalAlpha = (i / steps) * Math.max(0, 1 - Math.max(0, arcT - 0.95) * 3);
+        ctx.fillStyle = i > steps - 5 ? '#ffffff' : '#ffd97d';
+        ctx.beginPath(); ctx.arc(bx, by, (i / steps) * 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const textEnter = Math.max(0, Math.min(1, (t - 1.45) / 0.75));
+    if (textEnter > 0) {
+      const easeOut = 1 - Math.pow(1 - textEnter, 3);
+      ctx.save(); ctx.translate(W / 2, H * 0.28); ctx.scale(0.92 + 0.08 * easeOut, 0.92 + 0.08 * easeOut);
+      ctx.globalAlpha = easeOut; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '400 88px "Great Vibes","Pinyon Script","Snell Roundhand",cursive';
+      const tg = ctx.createLinearGradient(-360, -20, 360, 20);
+      tg.addColorStop(0, '#ff77b7'); tg.addColorStop(0.22, '#ffd86b'); tg.addColorStop(0.45, '#7afcff'); tg.addColorStop(0.70, '#c09bff'); tg.addColorStop(1, '#ff92b4');
+      ctx.shadowColor = 'rgba(180, 150, 255, 0.75)'; ctx.shadowBlur = 24;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(18, 10, 42, 0.75)';
+      ctx.strokeText('Happy New Year 2027', 0, 0); ctx.fillStyle = tg; ctx.fillText('Happy New Year 2027', 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // ==================== 4. 老式电视·彩条雪花屏 + 关机缩点留空房 ====================
+  function renderRetroTV(t) {
+    if (t < 0.22) {
+      const slices = 14, sh = H / slices;
+      for (let i = 0; i < slices; i++) {
+        const shift = (Math.random() - 0.5) * 90;
+        ctx.drawImage(frameCanvas, 0, i * sh, W, sh, shift, i * sh, W, sh);
+      }
+      return;
+    }
+
+    if (t < 1.22) {
+      const bars = ['#d8d8d8', '#e5e500', '#00d8d8', '#00d800', '#d800d8', '#d80000', '#0000d8'];
+      const bw = W / bars.length;
+      bars.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * bw, 0, bw + 1, H); });
+
+      const d = snowImg.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = (Math.random() * 255) | 0;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 175;
+      }
+      sctx.putImageData(snowImg, 0, 0);
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(snowCanvas, 0, 0, W, H); ctx.restore();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'; ctx.fillRect(W / 2 - 150, H / 2 - 36, 300, 72);
+      ctx.font = '800 36px ui-monospace,Menlo,monospace';
+      ctx.fillStyle = '#3dff6a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('NO SIGNAL', W / 2, H / 2);
+      ctx.font = '700 18px ui-monospace,Menlo,monospace';
+      ctx.textAlign = 'left'; ctx.fillText('CH-03  AV1', 36, 44);
+      ctx.restore();
+      return;
+    }
+
+    if (t < 1.62) {
+      const p = Math.min(1, (t - 1.22) / 0.40);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      if (p < 0.55) {
+        const q = p / 0.55;
+        const lineH = Math.max(3, H * (1 - Math.pow(q, 0.55)));
+        ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#b0f0ff'; ctx.shadowBlur = 24;
+        ctx.fillRect(0, (H - lineH) / 2, W, lineH);
+      } else {
+        const q = (p - 0.55) / 0.45;
+        const lineW = Math.max(0, W * (1 - q));
+        const dotR = Math.max(0, (1 - q) * 14);
+        ctx.save(); ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 28;
+        ctx.fillRect((W - lineW) / 2, H / 2 - 2, lineW, 4);
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, dotR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+
+    if (hasCleanBg) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (t - 1.62) / 0.23);
+      ctx.drawImage(cleanBgCanvas, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // ==================== 5. 动漫瞬身冲刺 ====================
+  function renderAnime(t) {
+    if (hasCleanBg) ctx.drawImage(cleanBgCanvas, 0, 0);
+    else {
+      const g = ctx.createRadialGradient(W * 0.46, H * 0.48, 20, W * 0.46, H * 0.48, W * 0.72);
+      g.addColorStop(0, '#231f4a'); g.addColorStop(0.5, '#0e1326'); g.addColorStop(1, '#020308');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const streakFade = Math.max(0, 1 - Math.max(0, t - 1.3) / 0.7);
+    for (const s of streaks) {
+      const x = ((s.x + s.speed * t) % (W + s.len)) - s.len;
+      ctx.strokeStyle = `hsla(${s.hue},95%,78%,${Math.min(0.85, t * 0.8) * streakFade})`; ctx.lineWidth = s.w;
+      ctx.beginPath(); ctx.moveTo(x, s.y); ctx.lineTo(x - s.len, s.y); ctx.stroke();
+    }
+    ctx.restore();
+    const q = Math.max(0, (t - 0.25) / 0.95), dx = W * 1.45 * q * q;
+    if (q <= 0) ctx.drawImage(personCanvas, 0, 0);
+    else {
+      ctx.save();
+      for (let i = 5; i >= 1; i--) {
+        ctx.globalAlpha = 0.06 + (5 - i) * 0.03;
+        ctx.filter = i % 2 ? 'hue-rotate(95deg) saturate(2.2)' : 'hue-rotate(190deg) saturate(2.2)';
+        ctx.drawImage(personCanvas, dx - i * 48, 0);
+      }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - q * 0.8); ctx.translate(dx, 0); ctx.transform(1, 0, -0.1 * q, 1, 0, 0); ctx.drawImage(personCanvas, 0, 0); ctx.restore();
+    }
+    const flash = Math.max(0, 1 - Math.abs(t - 0.28) / 0.08);
+    if (flash) { ctx.fillStyle = `rgba(225,245,255,${flash * 0.85})`; ctx.fillRect(0, 0, W, H); }
+    for (const p of particles) {
+      const age = t - p.delay; if (age < 0 || age > p.life) continue;
+      const pq = age / p.life, x = p.ox + p.speed * age, y = p.oy + Math.sin(p.phase + age * 8) * 14 * age;
+      ctx.save(); ctx.globalAlpha = (1 - pq) * 0.8; ctx.strokeStyle = `rgb(${p.rgb.map(v => Math.min(255, v + 70)).join(',')})`;
+      ctx.lineWidth = p.size; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 40 - p.speed * 0.08, y); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // ==================== 6. 瑞克与莫蒂·绿色传送门 ====================
+  function drawPortalBlob(c, cx, cy, rx, ry, t, color, wobble) {
+    c.beginPath();
+    const pts = 48;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const w = 1 + Math.sin(a * 5 + t * 5) * wobble + Math.cos(a * 8 - t * 7) * (wobble * 0.6);
+      const x = cx + Math.cos(a) * rx * w;
+      const y = cy + Math.sin(a) * ry * w;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath(); c.fillStyle = color; c.fill();
+  }
+
+  function renderPortal(t) {
+    if (hasCleanBg) ctx.drawImage(cleanBgCanvas, 0, 0);
+    else ctx.drawImage(blurBgCanvas, 0, 0);
+
+    const cx = personBox.cx, cy = personBox.cy;
+    let pScale = 1;
+    if (t < 0.45) { const p = t / 0.45; pScale = 1 - Math.pow(1 - p, 3); }
+    else if (t > 1.85) { const p = Math.min(1, (t - 1.85) / 0.55); pScale = Math.pow(1 - p, 2); }
+
+    if (pScale > 0.01) {
+      ctx.save();
+      const rx = 185 * pScale, ry = 235 * pScale;
+      const glow = ctx.createRadialGradient(cx, cy, rx * 0.3, cx, cy, ry * 1.35);
+      glow.addColorStop(0, 'rgba(130, 255, 60, 0.85)');
+      glow.addColorStop(0.55, 'rgba(55, 220, 45, 0.45)');
+      glow.addColorStop(1, 'rgba(30, 180, 20, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, ry * 1.35, 0, Math.PI * 2); ctx.fill();
+
+      drawPortalBlob(ctx, cx, cy, rx, ry, t, '#27b824', 0.07);
+      drawPortalBlob(ctx, cx, cy, rx * 0.84, ry * 0.84, -t * 1.2, '#69f038', 0.09);
+      drawPortalBlob(ctx, cx, cy, rx * 0.62, ry * 0.62, t * 1.6, '#c8ff54', 0.11);
+      drawPortalBlob(ctx, cx, cy, rx * 0.36, ry * 0.36, -t * 2.1, '#f4ffad', 0.12);
+
+      ctx.strokeStyle = 'rgba(20, 120, 20, 0.55)'; ctx.lineWidth = 4 * pScale;
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath(); ctx.arc(cx, cy, (rx * 0.25 + k * rx * 0.18), t * 3 + k * 1.6, t * 3 + k * 1.6 + 2.4); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (t < 1.55) {
+      const q = Math.max(0, Math.min(1, (t - 0.35) / 1.15));
+      const sc = Math.pow(1 - q, 1.5), rot = q * q * 5.2;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc * (1 + q * 0.35));
+      ctx.globalAlpha = Math.max(0, 1 - Math.pow(q, 2.2));
+      ctx.drawImage(personCanvas, -cx, -cy); ctx.restore();
+    }
+
+    if (pScale > 0.05) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const sp of portalSparks) {
+        const a = sp.a + t * sp.speed, dist = sp.r * pScale * (0.85 + 0.2 * Math.sin(t * 4 + sp.phase));
+        ctx.fillStyle = sp.color;
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist * 1.15, sp.size * pScale, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ==================== 7 & 8. 波普漫画（BYE! / HIRE ME! · 结束后定格海报） ====================
+  function drawStar(c, x, y, r, rot, color) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = color; c.strokeStyle = '#000'; c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.45, a = (i * Math.PI) / 5;
+      if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+
+  function drawComicBadge(c, x, y, text, bg, rot, scale) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(scale, scale);
+    c.font = '900 20px "Arial Black",Impact,sans-serif';
+    const tw = c.measureText(text).width + 28;
+    c.fillStyle = '#000'; c.fillRect(-tw / 2 + 5, -18 + 5, tw, 36);
+    c.fillStyle = bg; c.strokeStyle = '#000'; c.lineWidth = 4;
+    c.fillRect(-tw / 2, -18, tw, 36); c.strokeRect(-tw / 2, -18, tw, 36);
+    c.fillStyle = '#000'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, 0, 1); c.restore();
+  }
+
+  function renderPopArt(t, label, isHire) {
+    const bgA = isHire ? '#00e5ff' : '#ffe600';
+    const bgB = isHire ? '#ff2e93' : '#ff3d7f';
+    ctx.fillStyle = bgA; ctx.fillRect(0, 0, W, H);
+
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(t * 0.55);
+    const rays = 20; ctx.fillStyle = bgB;
+    for (let i = 0; i < rays; i += 2) {
+      const a1 = (i / rays) * Math.PI * 2, a2 = ((i + 1) / rays) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a1) * 700, Math.sin(a1) * 700);
+      ctx.lineTo(Math.cos(a2) * 700, Math.sin(a2) * 700);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save(); ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    for (let y = 10; y < H; y += 20) {
+      for (let x = (y % 40 === 10 ? 10 : 20); x < W; x += 20) {
+        ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    if (t < 0.95) {
+      const p = Math.max(0, (t - 0.25) / 0.70);
+      const sc = 1 - Math.pow(p, 2.2);
+      ctx.save();
+      ctx.translate(W / 2, H / 2); ctx.rotate(p * 0.38); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
+      ctx.save(); ctx.filter = 'brightness(0)'; ctx.drawImage(personCanvas, 10, 10); ctx.restore();
+      ctx.filter = 'contrast(1.7) saturate(2.0)'; ctx.drawImage(personCanvas, 0, 0); ctx.filter = 'none';
+      ctx.restore();
+    }
+
+    if (t > 0.58) {
+      const age = t - 0.58;
+      const pop = age < 0.26 ? (1 - Math.pow(1 - age / 0.26, 3)) * 1.12 : 1.0 + Math.sin(age * 8) * 0.025;
+      const sc = Math.min(1.12, pop);
+
+      for (const st of popStars) {
+        const d = st.dist * Math.min(1, age * 2.8);
+        drawStar(ctx, W / 2 + Math.cos(st.a) * d, H / 2 + Math.sin(st.a) * d, st.size * Math.min(1, age * 4), st.rot + age * st.vrot, st.color);
+      }
+
+      ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.07); ctx.scale(sc, sc);
+      const spikes = 18, rx = isHire ? 330 : 250, ry = 148;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2, mult = i % 2 === 0 ? 1.15 : 0.78;
+        const px = Math.cos(a) * rx * mult, py = Math.sin(a) * ry * mult;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#000'; ctx.save(); ctx.translate(10, 12); ctx.fill(); ctx.restore();
+      ctx.fillStyle = isHire ? '#ffe600' : '#ffffff'; ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.stroke();
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 italic ${isHire ? 104 : 132}px "Arial Black",Impact,sans-serif`;
+      ctx.fillStyle = '#000'; ctx.fillText(label, 8, 10);
+      ctx.lineWidth = 10; ctx.strokeStyle = '#000'; ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = isHire ? '#ff1e7a' : '#ff2a4b'; ctx.fillText(label, 0, 0);
+      ctx.restore();
+
+      const bSc = Math.min(1, Math.max(0, (age - 0.16) * 5));
+      if (bSc > 0) {
+        if (isHire) {
+          drawComicBadge(ctx, 185, 115, '100% MATCH', '#ffe600', -0.14, bSc);
+          drawComicBadge(ctx, 780, 425, 'TOP PICK ★', '#00f0ff', 0.12, bSc);
+        } else {
+          drawComicBadge(ctx, 175, 115, 'POOF!', '#00f0ff', -0.16, bSc);
+          drawComicBadge(ctx, 785, 425, 'SEE YA!', '#ffe600', 0.12, bSc);
+        }
+      }
+    }
+
+    ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 18; ctx.strokeRect(0, 0, W, H); ctx.restore();
+  }
+
+  function renderFrame(t) {
+    black();
+    if (effect === 'crows') renderCrows(t);
+    else if (effect === 'matrix') renderMatrix(t);
+    else if (effect === 'disney') renderDisney(t);
+    else if (effect === 'tv') renderRetroTV(t);
+    else if (effect === 'anime') renderAnime(t);
+    else if (effect === 'portal') renderPortal(t);
+    else if (effect === 'pop_bye') renderPopArt(t, 'BYE!', false);
+    else if (effect === 'pop_hire') renderPopArt(t, 'HIRE ME!', true);
+  }
+
+  function animate(now) {
+    const duration = durations[effect];
+    const elapsed = (now - startTime) / 1000;
+    const returning = state === 'returning';
+    const t = returning ? Math.max(0, duration - elapsed) : Math.min(duration, elapsed);
+
+    renderFrame(t);
+
+    const stayFrame = (effect === 'disney' || effect === 'pop_bye' || effect === 'pop_hire');
+    const keepRoom = !stayFrame && hasCleanBg;
+
+    if (elapsed < duration) raf = requestAnimationFrame(animate);
+    else if (returning) finishReturn();
+    else finish(keepRoom, stayFrame);
+  }
+
+  function returnPerson() {
+    if (state !== 'done' || !latest) return;
+    gestureHoldStart = 0;
+    state = 'returning'; startTime = performance.now();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(animate);
+  }
+
+  function finish(keepRoom, stayFrame) {
+    state = 'done'; gestureHoldStart = 0; cancelAnimationFrame(raf);
+    if (stayFrame) return;
+    if (keepRoom) ctx.drawImage(cleanBgCanvas, 0, 0);
+    else black();
+  }
+  function finishReturn() { state = 'idle'; gestureHoldStart = 0; cancelAnimationFrame(raf); if (latest) drawLive(latest); else black(); }
+  function reset() { cancelAnimationFrame(raf); countdownEnd = 0; gestureHoldStart = 0; state = 'idle'; if (latest) drawLive(latest); else black(); }
+
+  function selectEffect(next) {
+    if (!effectKeys.includes(next)) return;
+    if (state !== 'idle') reset();
+    effect = next;
+    gestureHoldStart = 0;
+    document.querySelectorAll('.effect').forEach(b => b.classList.toggle('active', b.dataset.effect === next));
+  }
+
+  $('#start').onclick = startCamera;
+  $('#demo').onclick = makeDemo;
+  $('#gestureToggle').onclick = () => { gestureEnabled = !gestureEnabled; gestureHoldStart = 0; updateGestureBtn(); };
+  document.querySelectorAll('.effect').forEach(b => b.onclick = () => selectEffect(b.dataset.effect));
+
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'm') { e.preventDefault(); toggleMenu(); return; }
+    if (/^[1-8]$/.test(e.key)) { selectEffect(effectKeys[Number(e.key) - 1]); return; }
+    if (!$('#setup').classList.contains('hidden')) return;
+    if (e.key.toLowerCase() === 'c') { e.preventDefault(); startBgCapture(); return; }
+    if (e.code === 'Space') { e.preventDefault(); launch(); }
+    if (e.key.toLowerCase() === 'b') returnPerson();
+    if (e.key.toLowerCase() === 'r') reset();
+  });
+
+  addEventListener('beforeunload', () => { if (stream) stream.getTracks().forEach(t => t.stop()); });
+  updateBgBadge();
+  updateGestureBtn();
+  black();
+})();
+</script>
+</body>
+</html>
